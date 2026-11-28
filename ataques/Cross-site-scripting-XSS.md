@@ -4,9 +4,18 @@ Injeção de código HTML/JavaScript malicioso em uma aplicação web vulneráve
 ## Nessa documentação deixarei um tutorial de como é feito os ataques, utilizarei o metasploitable para testar essa vuln.
 >Apenas para fins didáticos!
 # Menu de navegação
-- [Tutorial do XSS refletido](#tutorial-do-xss-refletido)
+- [Tutorial do XSS Refletido](#tutorial-do-xss-refletido)
+- [Tutorial do XSS Stored (Permanente)](#tutorial-do-xss-stored-permanente)
 - [Onde as falhas ocorrem](#onde-as-falhas-ocorrem)
 - [Riscos de um XSS](#riscos-de-um-xss)
+- [Como automatizar pelo ZAP](#automatizar-pelo-ZAP)
+
+## Material de apoio
+[Site detalhado aqui](https://portswigger.net/web-security/cross-site-scripting/reflected)
+
+[Pagina com payload](https://portswigger.net/web-security/cross-site-scripting/cheat-sheet)
+
+[Download do PDF de payload](payloads/xss-cheatsheet.pdf)
 
 ---
 
@@ -28,11 +37,7 @@ Referência: [owasp.org](https://owasp.org), tem uma tabela de classificação d
 
 O ataque não fica salvo em lugar nenhum, ele só "reflete" de volta na resposta da página, então você precisa convencer a vítima a clicar em um link malicioso específico (ex: um parâmetro de busca manipulado na URL).
 
-### Testando (ambiente de laboratório : DVWA)
-
----
-
-## Tutorial do XSS refletido
+## Tutorial do XSS Refletido
 
 **Nível Low**, sem nenhuma proteção, o código é escrito direto na página:
 Primeiro iremos ver o comportamento do site digitando no input
@@ -89,3 +94,29 @@ Colocamos a chave de sessão roubada e removemos o `login.html` da url, dessa fo
 
 
 > ⚠️ Isso só deve ser testado em ambientes próprios e isolados (DVWA, labs locais). Fazer isso contra sites reais sem autorização é crime.
+
+## Tutorial do XSS Stored (Permanente)
+
+### O que é
+
+Diferente do Refletido, aqui o payload não some depois de uma única requisição, ele é **salvo pelo servidor** (geralmente num banco de dados) e passa a ser **entregue de volta pra qualquer pessoa** que acessar aquele conteúdo depois, sem precisar de um link malicioso específico.
+
+Isso acontece em qualquer funcionalidade onde a aplicação recebe um dado do usuário e **guarda** esse dado pra exibir depois, o exemplo clássico é uma seção de **comentários**: se o campo não sanitiza o que foi digitado, o comentário malicioso fica salvo no banco e é renderizado toda vez que a página é carregada por qualquer visitante.
+
+### Por que é mais perigoso que o Refletido
+
+- **Não depende de engenharia social**: no Refletido, você precisa convencer a vítima a clicar num link específico. No Stored, o ataque já está ali, esperando qualquer um acessar a página normalmente.
+- **Atinge múltiplos usuários automaticamente**: o mesmo payload salvo é disparado pra todo mundo que visualizar aquele conteúdo, sem esforço adicional do atacante.
+- **Não é barrado por filtros de XSS do navegador**: como o payload chega como parte legítima da resposta do servidor (não como parâmetro suspeito na URL), ele passa despercebido por proteções que normalmente detectam XSS refletido.
+
+### Onde costuma aparecer
+
+Qualquer funcionalidade que processa e guarda entrada do usuário para reexibir depois:
+- Comentários e avaliações
+- Mensagens de fórum/chat
+- Campos de perfil (nome, bio, assinatura)
+- Até canais indiretos, como e-mails processados por um sistema de webmail
+
+---
+
+![image](images/xss-stored.png)
