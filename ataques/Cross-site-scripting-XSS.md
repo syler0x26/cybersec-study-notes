@@ -120,3 +120,45 @@ Qualquer funcionalidade que processa e guarda entrada do usuário para reexibir 
 ---
 
 ![image](images/xss-stored.png)
+
+# Agora vamos para a parte prática
+> Usaremos o modo médio de segurança
+## Análise e comportamento
+
+Primeiro iremos entender como a máquina responde escrevendo algo simples
+
+![image](images/xss-stored-img1.png)
+
+Note que ao submeter o texto iremos ter a mensagem de forma constante mesmo atualizando a página, é o mesmo comportamento de redes sociais.
+Nossa mensagem foi processada pelo sistema e enviada para o banco de dados, distribuindo para todos os usuários que acessarem o site.
+Agora iremos para o primeiro teste, colocando um código simples
+
+```<script>alert('1')</script>```
+
+![image](images/xss-stored-img2.png)
+
+O sistema impediu o uso de caracteres `<` e `>`.
+Como o DVWA é um ambiente didático, ele oferece a opção de ver o código do backend, no canto inferior direito `View source`.
+> Em um ambiente real essa opção não existe!
+
+![image](images/xss-stored-img3.png)
+
+Ao analisar o código, podemos perceber que no input de comentários `message input` tem um sanitizador que remove o uso de html `$message = htmlspecialchars(message);`. Mas note que essa mesma sanitização não ocorre no campo de nome `name input`. Vamos fazer o teste lá.
+
+![image](images/xss-stored-img4.png)
+
+Existe um ponto interessante aqui: o input name permite apenas 10 caracteres. Em um sistema é importante validar isso no backend, caso não esteja, possibilita a manipulação pelo html, e isso é uma falha do servidor.
+
+![image](images/xss-stored-img5.png)
+
+Alteramos via painel de desenvolvedor para 50 caracteres e rodaremos o código
+
+```<ScriPt>alert('1')<ScriPt>```
+
+Dessa forma o código vai passar
+
+![image](images/xss-stored-img6.png)
+
+Toda vez que voltarmos para a página ela irá rodar o script, dessa forma conseguimos ver a vuln.
+
+> Notas: para evitar essa vuln, precisaria adicionar o bloqueio de html `message = htmlspecialchars(message);`
