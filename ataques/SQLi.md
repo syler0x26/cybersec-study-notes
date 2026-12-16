@@ -91,16 +91,30 @@ SHOW DATABASES;
 Esse comando lista todos os bancos de dados presentes no servidor. É tipo abrir o armário de uma casa que você acabou de invadir, só pra ver quantos cômodos (bancos) tem ali dentro.
 
 ---
+## Selecionando o banco de dados
+
+Depois de ver a lista de bancos disponíveis, precisamos "entrar" em um deles antes de poder ver suas tabelas. Pra isso, usamos:
+
+```
+USE owasp10;
+```
+
+![image](images/acessandoBD-forSquli-4.png)
+
+O comando `USE` funciona como um "entrar na pasta certa antes de mexer nos arquivos". Sem ele, o MySQL não sabe em qual banco você quer trabalhar, então os próximos comandos (como o `SHOW TABLES` que vem a seguir) não teriam contexto de onde procurar.
+
+> O nome `owasp10` não é coincidência: faz referência direta ao **OWASP Top 10**, a lista das dez vulnerabilidades mais críticas em aplicações web, mantida pela OWASP (a mesma organização que já citamos lá no início do tutorial de XSS). É bem comum ambientes de treino usarem esse nome justamente pra deixar claro que aquele banco foi montado pra treinar explorações ligadas a essa lista.
 
 ## Mapeando as tabelas
 
-Depois de escolher um banco específico (com `USE nome_do_banco;`), usamos:
+Agora que já estamos "dentro" do banco certo, podemos ver o que ele guarda:
 
 ```
 SHOW TABLES;
 ```
 
-![image](images/acessandoBD-forSquli-4.png)
+![image](images/acessandoBD-forSquli-5.png)
+
 
 Agora sabemos exatamente quais tabelas existem dentro daquele banco. Alguma delas tem nome bem sugestivo, tipo `accounts`. Já dá pra imaginar o que tem lá dentro.
 
@@ -114,7 +128,7 @@ Chegou a hora de abrir a tabela inteira e ver tudo que ela guarda:
 SELECT * FROM accounts;
 ```
 
-![image](images/acessandoBD-forSquli-5.png)
+![image](images/acessandoBD-forSquli-6.png)
 
 O `*` (asterisco) aqui significa "todas as colunas". É o jeito mais direto de pedir ao banco: me mostra tudo que você tem aí dentro, sem filtro nenhum.
 
@@ -128,7 +142,7 @@ Agora, em vez de pedir tudo, vamos ser mais cirúrgicos e buscar só o registro 
 SELECT username FROM accounts WHERE username = 'john';
 ```
 
-![image](images/acessandoBD-forSquli-6.png)
+![image](images/acessandoBD-forSquli-7.png)
 
 Essa é uma query normal, do tipo que qualquer sistema de login real faz por trás dos panos quando você digita seu usuário: o banco procura, na tabela inteira, a linha onde o valor da coluna `username` é exatamente igual a `john`.
 
@@ -142,7 +156,7 @@ E agora chegamos na parte boa. Essa aqui é, sem exagero, uma das queries mais i
 SELECT username, password FROM accounts WHERE username = 'john' OR 1=1;
 ```
 
-![image](images/acessandoBD-forSquli-7.png)
+![image](images/acessandoBD-forSquli-8.png)
 
 Repara na mágica: `1=1` é uma condição que é **sempre verdadeira**, sempre, não importa o contexto. Não existe cenário em que `1` seja diferente de `1`. E como usamos o operador `OR` (ou), a lógica da cláusula `WHERE` vira: "me retorna a linha onde o usuário é john, OU (e aqui está o pulo do gato) me retorna literalmente qualquer linha, porque essa segunda condição é sempre verdadeira de qualquer jeito."
 
