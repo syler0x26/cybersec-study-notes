@@ -6,6 +6,7 @@ Injeção de código HTML/JavaScript malicioso em uma aplicação web vulneráve
 # Menu de navegação
 - [Tutorial do XSS Refletido](#tutorial-do-xss-refletido)
 - [Tutorial do XSS Stored (Permanente)](#tutorial-do-xss-stored-permanente)
+- [Sobre o XSS Dom](#xss-dom)
 - [Onde as falhas ocorrem](#onde-as-falhas-ocorrem)
 - [Riscos de um XSS](#riscos-de-um-xss)
 - [Como automatizar pelo ZAP](#automatizar-pelo-ZAP)
@@ -162,3 +163,58 @@ Dessa forma o código vai passar
 Toda vez que voltarmos para a página ela irá rodar o script, dessa forma conseguimos ver a vuln.
 
 > Notas: para evitar essa vuln, precisaria adicionar o bloqueio de html `message = htmlspecialchars(message);`
+
+## DOM-based XSS
+
+### O que é
+
+É o tipo mais avançado dos três. Diferente do Refletido e do Stored, o DOM-based acontece **inteiramente dentro do navegador** — o payload malicioso nunca precisa passar pelo servidor. A vulnerabilidade mora no próprio código JavaScript da página, na forma como ele manipula o **DOM** (a estrutura de elementos HTML que o navegador monta pra renderizar a página).
+
+Por isso, esse tipo pode escapar de filtros tradicionais do lado do servidor (como o `htmlspecialchars()` que vimos no Stored) — já que o servidor nunca chega a ver o payload completo.
+
+### Os dois conceitos-chave: Source e Sink
+
+Pra entender DOM XSS, precisa entender esses dois termos:
+
+- **Source (origem):** é de onde o dado controlável pelo atacante vem. Normalmente é algo que o usuário pode manipular direto pela URL ou pelo navegador.
+
+  Exemplos comuns de source:
+  - `location.search` (parâmetros da URL)
+  - `location.hash` (parte depois do `#` na URL)
+  - `document.cookie`
+  - `document.referrer`
+
+- **Sink (destino/ralo):** é a função JavaScript "perigosa" pra onde esse dado é enviado. Se o dado do source cai num sink sem passar por nenhuma validação, o código do atacante é executado.
+
+  Exemplos comuns de sink:
+  - `document.write()`
+  - `innerHTML`
+  - `eval()`
+
+### Como a falha acontece, na prática
+
+1. O site lê algum dado controlável (ex: `location.search`, ou seja, o que vem depois do `?` na URL)
+2. Esse dado é passado direto pra um sink perigoso (ex: `document.write()` ou `innerHTML`), sem nenhum tratamento
+3. Se o atacante colocar um payload no lugar certo da URL, o navegador da vítima executa esse código ao carregar a página
+
+### Exemplo simplificado
+
+```js
+// código vulnerável
+document.write("Resultado da busca: " + location.search);
+```
+
+Se a URL for manipulada assim:
+```
+https://site.com/busca?x=<script>alert(document.cookie)</script>
+```
+
+O `document.write()` escreve esse valor direto na página, executando o script.
+
+### Por que é mais difícil de detectar
+
+- O payload pode nunca aparecer no código-fonte retornado pelo servidor (view-source), já que a manipulação acontece depois, no navegador
+- Ferramentas de varredura tradicionais do lado do servidor não enxergam esse tipo de fluxo
+- Pra encontrar, geralmente se usa ferramentas específicas (como o **DOM Invader**, do próprio Burp Suite) que rastreiam o caminho entre sources e sinks dentro do JavaScript da página
+
+> ⚠️ Testar isso só em ambientes próprios e autorizados (DVWA, labs do próprio PortSwigger, etc).
