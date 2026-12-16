@@ -6,7 +6,7 @@ Injeção de código HTML/JavaScript malicioso em uma aplicação web vulneráve
 # Menu de navegação
 - [Tutorial do XSS Refletido](#tutorial-do-xss-refletido)
 - [Tutorial do XSS Stored (Permanente)](#tutorial-do-xss-stored-permanente)
-- [Sobre o XSS Dom](#xss-dom)
+- [Sobre o XSS Dom](#DOM-based-XSS)
 - [Onde as falhas ocorrem](#onde-as-falhas-ocorrem)
 - [Riscos de um XSS](#riscos-de-um-xss)
 - [Como automatizar pelo ZAP](#automatizar-pelo-ZAP)
@@ -164,13 +164,13 @@ Toda vez que voltarmos para a página ela irá rodar o script, dessa forma conse
 
 > Notas: para evitar essa vuln, precisaria adicionar o bloqueio de html `message = htmlspecialchars(message);`
 
-## DOM-based XSS
+## DOM based XSS
 
 ### O que é
 
-É o tipo mais avançado dos três. Diferente do Refletido e do Stored, o DOM-based acontece **inteiramente dentro do navegador** — o payload malicioso nunca precisa passar pelo servidor. A vulnerabilidade mora no próprio código JavaScript da página, na forma como ele manipula o **DOM** (a estrutura de elementos HTML que o navegador monta pra renderizar a página).
+É o tipo mais avançado dos três. Diferente do Refletido e do Stored, o DOM-based acontece **inteiramente dentro do navegador**, o payload malicioso nunca precisa passar pelo servidor. A vulnerabilidade mora no próprio código JavaScript da página, na forma como ele manipula o **DOM** (a estrutura de elementos HTML que o navegador monta pra renderizar a página).
 
-Por isso, esse tipo pode escapar de filtros tradicionais do lado do servidor (como o `htmlspecialchars()` que vimos no Stored) — já que o servidor nunca chega a ver o payload completo.
+Por isso, esse tipo pode escapar de filtros tradicionais do lado do servidor (como o `htmlspecialchars()` que vimos no Stored), já que o servidor nunca chega a ver o payload completo.
 
 ### Os dois conceitos-chave: Source e Sink
 
