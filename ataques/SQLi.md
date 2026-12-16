@@ -168,3 +168,81 @@ Esse é o coração conceitual de boa parte dos ataques de SQL Injection usados 
 
 > ⚠️ Testar isso só em ambientes próprios e autorizados (Metasploitable, DVWA, labs oficiais). Fazer isso contra sistemas reais sem autorização é crime.
 
+## Entendendo o bypass de login por dentro: de AND para OR
+
+Até agora vimos SQL Injection sempre pelo lado de fora, testando payloads direto no campo de entrada de uma aplicação. Nessa seção vamos fazer o caminho inverso: abrir o código-fonte real do DVWA e ver, linha por linha, o motivo exato pelo qual aquele payload funciona.
+
+> ⚠️ Atenção importante: isso é um exercício **didático**. Em um cenário real de pentest ou ataque, você **não tem acesso ao código-fonte da aplicação**. O que você faz na prática é testar hipóteses direto pelo campo de login, sem nunca ver o código por trás. Aqui, como estamos em um ambiente de laboratório que é nosso, vamos abrir o código só pra entender o "porquê" por trás do que já exploramos de fora.
+
+### Conectando na máquina via SSH
+
+Mesmo processo que já vimos antes:
+
+```
+ssh -oHostKeyAlgorithms=+ssh-rsa,ssh-dss msfadmin@192.168.201.10
+```
+
+### Localizando o arquivo de login do DVWA
+
+Dentro da máquina, navegamos até a pasta onde o DVWA está instalado:
+
+```
+cd /var/www/
+cd dvwa/
+ls
+```
+
+Se aparecer o arquivo `login.php` na listagem, achamos o lugar certo.
+
+### Trazendo o arquivo pra sua máquina
+
+Em vez de editar diretamente dentro da máquina alvo, vamos copiar o arquivo pra nossa máquina (Kali) usando `scp`. Abra um **novo terminal** (deixe o SSH anterior aberto) e rode:
+
+```
+scp -oHostKeyAlgorithms=+ssh-rsa,ssh-dss msfadmin@192.168.201.10:/var/www/dvwa/login.php /home/kali/Downloads
+```
+
+O `scp` funciona como um "copiar e colar" entre máquinas diferentes via SSH. Nesse comando, estamos dizendo: pegue o arquivo `login.php` que está lá na máquina `192.168.201.10`, dentro daquele caminho, e traga ele pra cá, salvando na pasta `/home/kali/Downloads` da minha própria máquina.
+
+### Abrindo e editando o arquivo
+
+Com o arquivo já na sua máquina, voltamos pro terminal do Kali e abrimos ele com o editor `vim`:
+
+```
+sudo vim login.php
+```
+
+Dentro do arquivo, vamos encontrar uma linha parecida com esta:
+
+```php
+$qry = "SELECT * FROM users WHERE user = '$user' AND password = '$pass'";
+```
+
+Essa é a query que o sistema monta por trás dos panos toda vez que alguém tenta fazer login. Repara na lógica: ela exige que **as duas condições sejam verdadeiras ao mesmo tempo** (usuário certo **E** senha certa), por causa do operador `AND`.
+
+![image](images/editarArqDVWA.png)
+
+Agora vamos trocar o `AND` por `OR`:
+
+```php
+$qry = "SELECT * FROM users WHERE user = '$user' OR password = '$pass'";
+```
+
+Com `OR`, basta que **uma das duas condições** seja verdadeira pra a query retornar um resultado. Ou seja, se você souber (ou adivinhar) só o nome de um usuário válido, nem precisa saber a senha dele, o banco já devolve o registro mesmo assim.
+
+> Isso é literalmente a mesma lógica da query `WHERE username = 'john' OR 1=1` que já vimos antes, só que agora aplicada direto numa tela de login real, em vez de rodar no console do MySQL.
+
+### Salvando a alteração
+
+No `vim`, pra salvar e sair:
+1. Pressione `Esc`
+2. Digite `:wq`
+3. Pressione `Enter`
+
+### Testando o resultado
+
+Agora é só abrir o navegador, acessar o DVWA e tentar logar preenchendo **apenas o campo de usuário** (ex: `admin`), deixando a senha em branco ou com qualquer valor incorreto.
+
+Como a query agora usa `OR`, o simples fato do usuário `admin` existir no banco já é suficiente pra autenticação passar, mesmo sem a senha correta.
+
+![image](images/telaDVWA.png)
