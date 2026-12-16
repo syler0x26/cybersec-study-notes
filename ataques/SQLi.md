@@ -246,3 +246,40 @@ Agora é só abrir o navegador, acessar o DVWA e tentar logar preenchendo **apen
 Como a query agora usa `OR`, o simples fato do usuário `admin` existir no banco já é suficiente pra autenticação passar, mesmo sem a senha correta.
 
 ![image](images/telaDVWA.png)
+
+## Tipos de teste em SQLi
+
+Nem todo sistema vulnerável se comporta igual quando recebe um payload malicioso. Dependendo de como a aplicação reage, usamos estratégias diferentes pra confirmar e explorar a falha. Dois dos métodos mais conhecidos são o teste baseado em erro e o teste booleano.
+
+### Teste baseado em erro (Error-based)
+
+Esse é o cenário dos sonhos de qualquer atacante, só que também o mais raro de encontrar em sistemas bem configurados: a própria aplicação entrega, de bandeja, a mensagem de erro do banco de dados. É basicamente o sistema confessando como a query foi montada por dentro.
+
+No DVWA, na seção de SQL Injection em modo **Low**, se você digitar uma aspas simples (`'`) no campo de User ID, o sistema quebra e exibe um erro de sintaxe SQL na tela. Essa mensagem de erro é ouro: ela revela a estrutura real da query.
+
+Vamos supor que, por trás dos panos, a aplicação monta algo assim:
+```sql
+SELECT * FROM coluna WHERE id = 'var';
+```
+
+Ao testarmos com o valor `1'`, a aspas simples do nosso input se junta com as aspas que já existem na query, e o banco recebe algo deformado. É aqui que a contagem de aspas vira uma ferramenta de investigação:
+
+- Input `1'` → a query fica com as aspas desencontradas: `'1'''`
+- Input `'1` → outra combinação de aspas aparece: `'1''`
+
+Ajustando esse joguinho de aspas aos poucos, e lendo a mensagem de erro retornada a cada tentativa, conseguimos reconstruir exatamente como a query original está estruturada, o que abre caminho pra montar um payload funcional de verdade.
+
+### Teste booleano (Boolean-based)
+
+Quando o sistema não devolve nenhuma mensagem de erro útil (o cenário mais comum em aplicações mais bem protegidas), a abordagem muda: em vez de ler erros, a gente lê **comportamentos**. É um jogo de perguntas de sim ou não.
+
+No DVWA, na mesma seção de SQLi, o campo pede um User ID. Testando valores de 1 até 8, descobrimos que o sistema só retorna resultado pra IDs entre **1 e 5**, ou seja, só existem 5 usuários cadastrados. Toda vez que buscamos um ID fora desse intervalo e a página não retorna nada, isso é, na prática, um `false`.
+
+A partir daí, começamos a testar condições lógicas diretamente, tipo:
+```sql
+' OR '1' = '1
+```
+
+Se a página responder de forma diferente (retornando dados, mudando de comportamento visual, etc.), sabemos que a condição foi avaliada como verdadeira. Repetindo isso com perguntas cada vez mais específicas (uma por uma, caractere por caractere, em ataques mais avançados), é possível extrair informação do banco **sem nunca ver um único erro na tela**, só observando se a resposta é "sim" ou "não".
+
+> Essa seção de teste booleano ainda está em construção, mais conteúdo por vir.
