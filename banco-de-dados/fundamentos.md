@@ -1,3 +1,4 @@
+<img src="image/CoralSQL.jpeg" alt="banner" width="250">
 # Fundamentos de Banco de Dados (SQL)
 
 Esse arquivo reúne os comandos SQL mais usados no dia a dia, de forma direta e prática. A ideia aqui não é virar um curso avançado de banco de dados, mas garantir que você entenda o básico necessário pra acompanhar os ataques de SQL Injection.
