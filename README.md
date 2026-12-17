@@ -1,5 +1,5 @@
 
-<img src="ataques/images/logoCoraloffsec.png" alt="banner" width="400">
+<img src="ataques/images/logoCoraloffsec.png" alt="banner" width="250">
 #  Cybersec Study Notes
 
 Repositório com minhas anotações de estudo sobre cibersegurança, organizado como um curso, do básico ao mais avançado!
