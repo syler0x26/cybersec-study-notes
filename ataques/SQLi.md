@@ -26,7 +26,6 @@ Injeção de código SQL malicioso em campos de entrada de uma aplicação que s
   - [Localizando o arquivo de login do DVWA](#localizando-o-arquivo-de-login-do-dvwa)
   - [Trazendo o arquivo pra sua máquina](#trazendo-o-arquivo-pra-sua-maquina)
   - [Abrindo e editando o arquivo](#abrindo-e-editando-o-arquivo)
-  - [Salvando a alteração](#salvando-a-alteracao)
   - [Testando o resultado](#testando-o-resultado)
 
 - **Tipos de teste em SQLi**
@@ -153,7 +152,7 @@ O `*` (asterisco) aqui significa "todas as colunas". É o jeito mais direto de p
 
 ---
 
-## Filtrando por um usuário específico
+## Filtrando por um usuario especifico
 
 Agora, em vez de pedir tudo, vamos ser mais cirúrgicos e buscar só o registro de um usuário específico:
 
@@ -167,7 +166,7 @@ Essa é uma query normal, do tipo que qualquer sistema de login real faz por tr�
 
 ---
 
-## A query que todo mundo da área já viu (e usou)
+## A query que todo mundo da area ja viu (e usou)
 
 E agora chegamos na parte boa. Essa aqui é, sem exagero, uma das queries mais icônicas de toda a história do hacking de aplicações web. Se você já viu algum filme, documentário ou meme sobre hackers, as chances de já ter cruzado com essa lógica são enormes:
 
@@ -193,7 +192,7 @@ Até agora vimos SQL Injection sempre pelo lado de fora, testando payloads diret
 
 > ⚠️ Atenção importante: isso é um exercício **didático**. Em um cenário real de pentest ou ataque, você **não tem acesso ao código-fonte da aplicação**. O que você faz na prática é testar hipóteses direto pelo campo de login, sem nunca ver o código por trás. Aqui, como estamos em um ambiente de laboratório que é nosso, vamos abrir o código só pra entender o "porquê" por trás do que já exploramos de fora.
 
-### Conectando na máquina via SSH
+### Conectando na maquina via SSH
 
 Mesmo processo que já vimos antes:
 
@@ -213,7 +212,7 @@ ls
 
 Se aparecer o arquivo `login.php` na listagem, achamos o lugar certo.
 
-### Trazendo o arquivo pra sua máquina
+### Trazendo o arquivo pra sua maquina
 
 Em vez de editar diretamente dentro da máquina alvo, vamos copiar o arquivo pra nossa máquina (Kali) usando `scp`. Abra um **novo terminal** (deixe o SSH anterior aberto) e rode:
 
