@@ -6,17 +6,36 @@ Injeção de código SQL malicioso em campos de entrada de uma aplicação que s
 > Apenas para fins didáticos!
 
 # Menu de navegação
-- [Onde as falhas ocorrem](#onde-as-falhas-ocorrem)
-- [Riscos de um SQLi](#riscos-de-um-sqli)
-- [Tutorial do SQLi básico](#tutorial-do-sqli-basico)
-- Tutorial prático de SQLi: do acesso ao banco ao vazamento de senha
+
+- **Fundamentos**
+  - [Onde as falhas ocorrem](#onde-as-falhas-ocorrem)
+  - [Riscos de um SQLi](#riscos-de-um-sqli)
+
+- **Tutorial prático: extração de credenciais via SQLi**
   - [Conectando via SSH](#conectando-via-ssh)
   - [Entrando no MySQL](#entrando-no-mysql)
   - [Mapeando o banco: quais bancos existem?](#mapeando-o-banco-quais-bancos-existem)
+  - [Selecionando o banco de dados](#selecionando-o-banco-de-dados)
   - [Mapeando as tabelas](#mapeando-as-tabelas)
   - [Olhando o que tem na tabela](#olhando-o-que-tem-na-tabela)
   - [Filtrando por um usuário específico](#filtrando-por-um-usuario-especifico)
   - [A query que todo mundo da área já viu (e usou)](#a-query-que-todo-mundo-da-area-ja-viu-e-usou)
+
+- **Entendendo o bypass de login por dentro: de AND para OR**
+  - [Conectando na máquina via SSH](#conectando-na-maquina-via-ssh)
+  - [Localizando o arquivo de login do DVWA](#localizando-o-arquivo-de-login-do-dvwa)
+  - [Trazendo o arquivo pra sua máquina](#trazendo-o-arquivo-pra-sua-maquina)
+  - [Abrindo e editando o arquivo](#abrindo-e-editando-o-arquivo)
+  - [Salvando a alteração](#salvando-a-alteracao)
+  - [Testando o resultado](#testando-o-resultado)
+
+- **Tipos de teste em SQLi**
+  - [Teste baseado em erro (Error-based)](#teste-baseado-em-erro-error-based)
+  - [Teste booleano (Boolean-based)](#teste-booleano-boolean-based)
+
+- **[SQL Blind (Cego)](#sql-blind-cego)**
+  - [Automatizando com o ZAP (Fuzzer)](#automatizando-com-o-zap-fuzzer)
+    
 ## Material de apoio
 [Site detalhado aqui](https://portswigger.net/web-security/sql-injection)
 [Pagina com payload](https://portswigger.net/web-security/sql-injection/cheat-sheet)
@@ -283,3 +302,25 @@ A partir daí, começamos a testar condições lógicas diretamente, tipo:
 Se a página responder de forma diferente (retornando dados, mudando de comportamento visual, etc.), sabemos que a condição foi avaliada como verdadeira. Repetindo isso com perguntas cada vez mais específicas (uma por uma, caractere por caractere, em ataques mais avançados), é possível extrair informação do banco **sem nunca ver um único erro na tela**, só observando se a resposta é "sim" ou "não".
 
 > Essa seção de teste booleano ainda está em construção, mais conteúdo por vir.
+
+## SQL Blind (Cego)
+
+Esse é o cenário mais desafiador e também o mais comum na vida real: o sistema não devolve nenhuma mensagem de erro, nem nenhuma pista visível sobre o que está acontecendo por trás. É por isso que o nome é "blind" (cego): você está literalmente no escuro, sem feedback direto do banco de dados.
+
+Diferente do teste baseado em erro, aqui não dá pra simplesmente ler uma mensagem e ajustar o payload. O trabalho vira um processo de tentativa e observação: fazemos alterações sucessivas no payload e analisamos mudanças sutis na resposta da aplicação (tempo de resposta, conteúdo da página, presença ou ausência de algum elemento), até conseguirmos confirmar, pedaço por pedaço, informações do banco.
+
+Na prática, é o tipo de injeção que exige paciência e automação, testar cada possibilidade manualmente, caractere por caractere, levaria uma eternidade. É exatamente aqui que ferramentas de automação entram em cena.
+
+### Automatizando com o ZAP (Fuzzer)
+
+O OWASP ZAP tem uma funcionalidade chamada **Fuzzer**, feita exatamente pra isso: testar várias variações de payload de forma automática contra um campo específico, sem precisar digitar cada tentativa manualmente.
+
+O processo começa assim:
+
+1. Entramos na aba **Ataque Manual** do ZAP
+2. Inserimos a URL do alvo que queremos testar
+3. A partir daí, selecionamos o ponto exato da requisição onde o payload vai entrar (o parâmetro vulnerável), e o Fuzzer se encarrega de testar uma lista inteira de variações naquele ponto, uma atrás da outra
+
+Essa abordagem transforma um processo manual e repetitivo em algo escalável, permitindo testar centenas de combinações de payload em questão de minutos, exatamente o tipo de força necessária pra "enxergar no escuro" de um SQL Blind.
+
+> ⚠️ Lembrando sempre: isso só deve ser testado em ambientes próprios e autorizados (DVWA, labs locais). Fazer isso contra sistemas reais sem autorização é crime.
