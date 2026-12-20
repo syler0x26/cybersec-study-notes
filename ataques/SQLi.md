@@ -323,3 +323,110 @@ O processo começa assim:
 Essa abordagem transforma um processo manual e repetitivo em algo escalável, permitindo testar centenas de combinações de payload em questão de minutos, exatamente o tipo de força necessária pra "enxergar no escuro" de um SQL Blind.
 
 > ⚠️ Lembrando sempre: isso só deve ser testado em ambientes próprios e autorizados (DVWA, labs locais). Fazer isso contra sistemas reais sem autorização é crime.
+
+## SQLmap: automatizando a exploração
+
+Até agora exploramos SQLi manualmente, digitando payload por payload. O **SQLmap** é uma ferramenta que automatiza esse processo inteiro: detecta o parâmetro vulnerável, identifica o tipo de banco, e extrai dados sozinha, sem você precisar escrever uma única query.
+
+![image](images/sqlmap-logo.png)
+
+> ⚠️ **Atenção**: o SQLmap é uma ferramenta agressiva. Dependendo do nível de consulta escolhido, ela pode gerar uma quantidade enorme de requisições em pouco tempo, o suficiente pra derrubar um servidor mal dimensionado. Nunca use contra aplicações sem autorização explícita.
+
+### Principais comandos
+
+| Comando | Função |
+|---|---|
+| `-u` | Define a URL alvo a ser testada |
+| `--cookie` | Passa o cookie de sessão, necessário quando a área vulnerável exige login |
+| `--dbs` | Lista os bancos de dados existentes |
+| `-D nome_do_banco` | Seleciona um banco específico pra trabalhar |
+| `--tables` | Lista as tabelas do banco selecionado |
+| `-T nome_da_tabela` | Seleciona uma tabela específica |
+| `--columns` | Lista as colunas de uma tabela |
+| `--dump` | Extrai os dados de uma tabela ou coluna |
+| `--batch` | Responde "sim" automaticamente às perguntas do SQLmap, sem precisar confirmar manualmente cada etapa |
+| `--level` | Define o nível de profundidade dos testes (1 a 5, quanto maior, mais payloads são testados) |
+| `--risk` | Define o nível de risco dos payloads testados (1 a 3, quanto maior, mais agressivo) |
+
+---
+
+### Passo 1: capturando uma URL válida no DVWA
+
+Primeiro, entramos na seção de SQL Injection do DVWA e fazemos uma requisição qualquer, só pra gerar uma URL de teste, por exemplo, digitando `123` no campo de User ID.
+
+```
+123
+```
+
+Isso gera uma URL no formato de requisição GET, que é exatamente o que o SQLmap precisa pra começar a trabalhar.
+
+### Passo 2: testando a URL com `-u`
+
+Pegamos essa URL e testamos com o SQLmap, usando apenas o parâmetro `-u` (sempre entre aspas duplas):
+
+```
+sqlmap -u "URL_AQUI"
+```
+
+![image](images/sqlmap-u.png)
+
+Rodar só com `-u`, sem nenhum outro parâmetro, é uma boa prática antes de qualquer coisa: serve pra confirmar que a URL está funcional e que o SQLmap consegue se comunicar com ela, antes de investir tempo em testes mais pesados. Se a URL não for válida, o SQLmap já avisa aqui, antes de prosseguir.
+
+### Passo 3: capturando o cookie de sessão
+
+Como a área de SQL Injection do DVWA exige login, o SQLmap sozinho não tem acesso à sessão autenticada. Pra resolver isso, precisamos capturar o cookie de sessão ativo (com o navegador já logado no DVWA, em nível de segurança **Low**), geralmente usando as ferramentas de desenvolvedor do navegador (F12 > network > reload > Cookies).
+
+![image](images/sqlmap-cookie.png)
+
+### Passo 4: rodando o SQLmap com a sessão autenticada
+
+Com o cookie em mãos, montamos o comando completo, passando a URL e o cookie juntos:
+
+```
+sqlmap -u "URL_AQUI" --cookie="PHPSESSID=valor_da_sessao; security=low"
+```
+
+Esse comando diz ao SQLmap: use essa URL, mas se autentique usando esse cookie de sessão, como se fosse o próprio navegador logado.
+
+### Passo 5: extraindo as tabelas
+
+Com a sessão já reconhecida, pedimos ao SQLmap pra listar as tabelas do banco:
+
+```
+sqlmap -u "URL_AQUI" --cookie="PHPSESSID=valor_da_sessao; security=low" --tables
+```
+
+Ao rodar esse comando, o SQLmap retorna algumas informações importantes:
+
+- **Informações do servidor**: tipo de sistema operacional, versão (ex: Linux Ubuntu), tipo e versão do banco de dados
+- **Payloads testados**: a ferramenta mostra exatamente quais técnicas de injeção (baseada em erro, booleana, baseada em tempo, etc.) foram tentadas e qual delas funcionou contra aquele parâmetro específico
+
+Esse é o ponto em que o SQLmap deixa de ser só uma ferramenta de teste e vira um verdadeiro mapa de reconhecimento da estrutura interna do banco de dados do alvo.
+
+### Analisando o retorno: payloads testados
+
+Ao rodar o comando, o SQLmap devolve um relatório detalhado mostrando exatamente quais técnicas de injeção ele testou e qual delas funcionou contra o parâmetro `id`:
+
+![image](images/sqlmap-payloads.png)
+
+Repara que ele não testa só uma abordagem, ele tenta várias ao mesmo tempo, cada uma explorando uma característica diferente do banco:
+
+- **Boolean-based blind**: injeta uma condição lógica (`OR NOT 3234=3234`) e observa se a resposta muda de comportamento, exatamente a técnica manual de teste booleano que já vimos antes, só que automatizada
+- **Error-based**: usa uma função matemática (`FLOOR`, `RAND`) propositalmente malformada pra forçar o banco a entregar uma mensagem de erro contendo dados extraídos
+- **Time-based blind**: injeta um comando `SLEEP(5)` dentro de uma condição. Se a resposta demorar 5 segundos a mais, o SQLmap sabe que a condição foi verdadeira, mesmo sem nenhuma mensagem de erro ou mudança visual na página
+- **UNION query**: tenta descobrir quantas colunas a query original tem, pra depois conseguir unir uma segunda consulta e extrair dados de outras tabelas
+
+> Aqui está o verdadeiro valor do SQLmap: olha o tamanho do payload usado na técnica error-based, uma sequência enorme de `CONCAT`, `FLOOR`, `RAND` e `SELECT` aninhados. Um payload desse nível de complexidade é praticamente impossível de ser reproduzido manualmente, mesmo por alguém com bastante experiência. Isso é fruto de anos de pesquisa da comunidade de segurança compilados dentro de uma ferramenta, e é exatamente por isso que ferramentas de automação como essa são tão valorizadas: elas carregam conhecimento acumulado que levaria muito tempo pra um profissional recriar do zero, toda vez, em cada teste.
+
+### Analisando o retorno: informações do servidor
+
+Logo depois, o SQLmap também entrega um resumo técnico completo do ambiente:
+
+![image](images/sqlmap-sistema.png)
+
+- **Sistema operacional do servidor**: `Linux Ubuntu 8.04 (Hardy Heron)`, uma versão bem antiga, o que já é um indício forte de que o ambiente está desatualizado e, portanto, mais vulnerável
+- **Tecnologia da aplicação web**: `PHP 5.2.4, Apache 2.2.8`, versões igualmente antigas e com vulnerabilidades conhecidas documentadas publicamente
+- **Banco de dados**: `MySQL >= 4.1`
+- **Bancos de dados disponíveis no servidor**: a ferramenta já lista de cara todos os bancos existentes (`dvwa`, `information_schema`, `metasploit`, `mysql`, `owasp10`, `tikiwiki`...), economizando o trabalho manual de descoberta que fizemos antes com `SHOW DATABASES`
+
+Em poucos segundos, o SQLmap entregou o mesmo nível de reconhecimento que levaria vários comandos manuais pra alcançar, e ainda por cima já indicando por qual caminho técnico (qual payload, qual técnica) a exploração é possível.
