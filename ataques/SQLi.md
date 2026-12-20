@@ -1,6 +1,6 @@
 # SQL Injection (SQLi)
 
-<img src="images/sqli-diagrama.png" alt="diagrama de SQL injection" width="300">
+<img src="images/sqli-diagrama.png" alt="diagrama de SQL injection" width="750">
 
 *Fonte: [PortSwigger](https://portswigger.net/web-security/sql-injection)*
 
