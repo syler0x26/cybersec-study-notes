@@ -32,8 +32,18 @@ Injeção de código SQL malicioso em campos de entrada de uma aplicação que s
   - [Teste baseado em erro (Error-based)](#teste-baseado-em-erro-error-based)
   - [Teste booleano (Boolean-based)](#teste-booleano-boolean-based)
 
-- **[SQL Blind (Cego)](#sql-blind-cego)**
+- **SQL blind**
+  - [SQL Blind (Cego)](#sql-blind-cego)
   - [Automatizando com o ZAP (Fuzzer)](#automatizando-com-o-zap-fuzzer)
+
+- **Ferramenta SQLmap**
+  - [SQLmap: automatizando a exploração](#sqlmap-automatizando-os-testes-sqli)
+  - [Principais comandos](#principais-comandos)
+  - [Passo 1: capturando uma URL válida no DVWA](#passo-1-capturando-uma-url-valida-no-dvwa)
+  - [Passo 2: testando a URL com `-u`](#passo-2-testando-a-url-com--u)
+  - [Passo 3: capturando o cookie de sessão](#passo-3-capturando-o-cookie-de-sessao)
+  - [Passo 4: rodando o SQLmap com a sessão autenticada](#passo-4-rodando-o-sqlmap-com-a-sessao-autenticada)
+  - [Passo 5: extraindo as tabelas](#passo-5-extraindo-as-tabelas)
     
 ## Material de apoio
 [Site detalhado aqui](https://portswigger.net/web-security/sql-injection)
@@ -324,7 +334,7 @@ Essa abordagem transforma um processo manual e repetitivo em algo escalável, pe
 
 > ⚠️ Lembrando sempre: isso só deve ser testado em ambientes próprios e autorizados (DVWA, labs locais). Fazer isso contra sistemas reais sem autorização é crime.
 
-## SQLmap: automatizando a exploração
+## SQLmap: automatizando os testes SQLi
 
 Até agora exploramos SQLi manualmente, digitando payload por payload. O **SQLmap** é uma ferramenta que automatiza esse processo inteiro: detecta o parâmetro vulnerável, identifica o tipo de banco, e extrai dados sozinha, sem você precisar escrever uma única query.
 
@@ -350,7 +360,7 @@ Até agora exploramos SQLi manualmente, digitando payload por payload. O **SQLma
 
 ---
 
-### Passo 1: capturando uma URL válida no DVWA
+### Passo 1: capturando uma URL valida no DVWA
 
 Primeiro, entramos na seção de SQL Injection do DVWA e fazemos uma requisição qualquer, só pra gerar uma URL de teste, por exemplo, digitando `123` no campo de User ID.
 
@@ -360,7 +370,7 @@ Primeiro, entramos na seção de SQL Injection do DVWA e fazemos uma requisiçã
 
 Isso gera uma URL no formato de requisição GET, que é exatamente o que o SQLmap precisa pra começar a trabalhar.
 
-### Passo 2: testando a URL com `-u`
+### Passo 2: testando a URL com -u
 
 Pegamos essa URL e testamos com o SQLmap, usando apenas o parâmetro `-u` (sempre entre aspas duplas):
 
@@ -372,13 +382,13 @@ sqlmap -u "URL_AQUI"
 
 Rodar só com `-u`, sem nenhum outro parâmetro, é uma boa prática antes de qualquer coisa: serve pra confirmar que a URL está funcional e que o SQLmap consegue se comunicar com ela, antes de investir tempo em testes mais pesados. Se a URL não for válida, o SQLmap já avisa aqui, antes de prosseguir.
 
-### Passo 3: capturando o cookie de sessão
+### Passo 3: capturando o cookie de sessao
 
 Como a área de SQL Injection do DVWA exige login, o SQLmap sozinho não tem acesso à sessão autenticada. Pra resolver isso, precisamos capturar o cookie de sessão ativo (com o navegador já logado no DVWA, em nível de segurança **Low**), geralmente usando as ferramentas de desenvolvedor do navegador (F12 > network > reload > Cookies).
 
 ![image](images/sqlmap-cookie.png)
 
-### Passo 4: rodando o SQLmap com a sessão autenticada
+### Passo 4: rodando o SQLmap com a sessao autenticada
 
 Com o cookie em mãos, montamos o comando completo, passando a URL e o cookie juntos:
 
