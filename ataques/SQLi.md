@@ -1,5 +1,9 @@
 # SQL Injection (SQLi)
 
+<img src="images/sqli-diagrama.png" alt="diagrama de SQL injection" width="300">
+
+*Fonte: [PortSwigger](https://portswigger.net/web-security/sql-injection)*
+
 Injeção de código SQL malicioso em campos de entrada de uma aplicação que se comunica com um banco de dados. Diferente do XSS (que é client-side), o SQLi é uma falha **server-side**, o código injetado é executado diretamente pelo banco de dados do servidor.
 
 ## Nessa documentação deixarei um tutorial de como é feito os ataques, utilizarei o [AMBIENTE] para testar essa vuln.
